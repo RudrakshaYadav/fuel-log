@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fuel Log">
+<meta name="theme-color" content="#12151a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>fuel log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0f1217;
+    --bg-panel:#1a1f28;
+    --bg-panel-2:#20262f;
+    --line: rgba(255,255,255,0.08);
+    --amber:#ffa53d;
+    --teal:#4fd8c4;
+    --red:#ff6b6b;
+    --text:#eef0f2;
+    --text-dim:#828a99;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh; min-height:100dvh;
+    background:
+      radial-gradient(70% 40% at 50% 0%, #1c2029 0%, transparent 60%),
+      var(--bg-deep);
+    color:var(--text);
+    font-family:'Manrope', sans-serif;
+    display:flex; justify-content:center;
+    padding: max(22px, env(safe-area-inset-top)) 16px max(30px, env(safe-area-inset-bottom));
+  }
+  .app{ width:100%; max-width:430px; }
+
+  header{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--amber); opacity:0.9;
+  }
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size:22px; margin:3px 0 0; letter-spacing:-0.01em;
+  }
+  .vname{
+    font-size:12px; color:var(--text-dim); background:none; border:none;
+    font-family:'Manrope'; padding:0; margin-top:2px; cursor:pointer;
+    border-bottom:1px dashed rgba(255,255,255,0.2);
+  }
+  .vname:focus{ outline:none; color:var(--text); }
+
+  /* --- gauge panel --- */
+  .gauge-panel{
+    background: linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:22px 18px 18px;
+    text-align:center;
+    margin-bottom:14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 12px 30px -18px rgba(0,0,0,0.7);
+  }
+  .gauge-label{
+    font-family:'JetBrains Mono', monospace; font-size:10px;
+    letter-spacing:0.14em; text-transform:uppercase; color:var(--text-dim);
+    margin-bottom:10px;
+  }
+  .odometer{
+    display:flex; justify-content:center; align-items:baseline; gap:3px; flex-wrap:wrap;
+  }
+  .digit{
+    font-family:'JetBrains Mono', monospace; font-weight:700; font-size:34px;
+    background:#0b0d11;
+    border:1px solid rgba(79,216,196,0.25);
+    border-radius:7px;
+    width:30px; text-align:center;
+    color:var(--teal);
+    text-shadow: 0 0 12px rgba(79,216,196,0.55);
+    padding:4px 0;
+  }
+  .digit.dot{ background:none; border:none; width:10px; color:var(--teal); text-shadow:none; }
+  .unit{
+    font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--text-dim);
+    margin-top:8px; letter-spacing:0.04em;
+  }
+  .empty-gauge{
+    font-family:'JetBrains Mono', monospace; font-size:15px; color:var(--text-dim);
+    padding:14px 0;
+  }
+
+  .stat-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .stat-card{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 14px;
+  }
+  .stat-card .lbl{ font-family:'JetBrains Mono', monospace; font-size:9.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-dim); }
+  .stat-card .val{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:19px; margin-top:4px; }
+  .stat-card .val.amber{ color:var(--amber); }
+  .stat-card .val.teal{ color:var(--teal); }
+
+  .section-label{
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--text-dim); margin:0 2px 9px;
+  }
+
+  /* --- trend --- */
+  .trend{
+    display:flex; align-items:flex-end; gap:6px; height:70px;
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:14px;
+    padding:12px 12px 10px; margin-bottom:18px;
+  }
+  .trend-empty{ color:var(--text-dim); font-size:12.5px; font-family:'Manrope'; margin:auto; }
+  .bar{ flex:1; background:linear-gradient(180deg, var(--amber), #b96e1f); border-radius:4px 4px 2px 2px; min-height:4px; }
+
+  /* --- add fill button + panel --- */
+  .add-btn{
+    width:100%; padding:14px; border-radius:14px; border:none;
+    background:linear-gradient(180deg, #ffb45c, var(--amber));
+    color:#231404; font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:14.5px;
+    cursor:pointer; margin-bottom:14px;
+  }
+  .add-btn:active{ transform:scale(0.98); }
+
+  .panel{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:16px;
+    padding:16px; margin-bottom:18px;
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .panel.hide{ display:none; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); }
+  .field input[type="number"], .field input[type="date"]{
+    background:#0b0d11; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; color:var(--text); font-family:'Manrope'; font-size:15px;
+  }
+  .field input:focus{ outline:none; border-color:var(--teal); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; padding:2px 2px; }
+  .toggle-row span{ font-size:13.5px; color:var(--text); }
+  .switch{ position:relative; width:44px; height:26px; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{
+    position:absolute; inset:0; background:#333a45; border-radius:20px; cursor:pointer; transition:0.2s;
+  }
+  .slider::before{
+    content:""; position:absolute; width:20px; height:20px; left:3px; top:3px;
+    background:#fff; border-radius:50%; transition:0.2s;
+  }
+  .switch input:checked + .slider{ background:var(--teal); }
+  .switch input:checked + .slider::before{ transform:translateX(18px); }
+  .panel-actions{ display:flex; gap:10px; margin-top:2px; }
+  .save-btn, .cancel-btn{
+    flex:1; padding:11px; border-radius:10px; border:none; font-family:'Space Grotesk'; font-weight:700; font-size:13.5px; cursor:pointer;
+  }
+  .save-btn{ background:var(--teal); color:#06201b; }
+  .cancel-btn{ background:transparent; border:1px solid var(--line); color:var(--text-dim); }
+
+  /* --- list --- */
+  .fill-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:12px;
+    padding:11px 12px; margin-bottom:8px;
+  }
+  .fill-left{ display:flex; flex-direction:column; gap:2px; }
+  .fill-date{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-dim); }
+  .fill-main{ font-size:13.5px; }
+  .fill-main b{ color:var(--teal); font-family:'JetBrains Mono', monospace; }
+  .fill-tag{
+    font-family:'JetBrains Mono', monospace; font-size:9px; letter-spacing:0.08em; text-transform:uppercase;
+    padding:2px 6px; border-radius:5px; margin-left:6px;
+  }
+  .fill-tag.full{ background:rgba(79,216,196,0.15); color:var(--teal); }
+  .fill-tag.partial{ background:rgba(255,165,61,0.15); color:var(--amber); }
+  .fill-right{ display:flex; align-items:center; gap:10px; }
+  .fill-amt{ font-family:'JetBrains Mono', monospace; font-weight:600; font-size:14px; }
+  .del-btn{ background:none; border:none; color:var(--text-dim); font-size:16px; cursor:pointer; padding:4px; line-height:1;}
+  .del-btn:active{ color:var(--red); }
+
+  .empty-list{ text-align:center; color:var(--text-dim); font-size:12.5px; padding:20px 0; }
+  .loading{ text-align:center; color:var(--text-dim); font-family:'JetBrains Mono', monospace; font-size:12px; padding:40px 0; }
+  .hide{ display:none !important; }
+
+  .backup-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .backup-btn{padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg-panel);color:var(--text);font-family:'Space Grotesk';font-weight:700;font-size:13px;cursor:pointer}
+  .backup-btn:active{transform:scale(.98)}
+  .file-input{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <div class="eyebrow">daily driver</div>
+      <h1>Fuel Log</h1>
+      <input class="vname" id="vname" value="My Car" />
+    </div>
+  </header>
+
+  <div id="loading" class="loading">reading the odometer…</div>
+
+  <div id="ui" class="hide">
+    <div class="gauge-panel">
+      <div class="gauge-label">average mileage</div>
+      <div id="odometer" class="odometer"></div>
+      <div class="unit" id="unit-line">km/l · lifetime average</div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="lbl">This month</div>
+        <div class="val amber" id="month-spend">₹0</div>
+      </div>
+      <div class="stat-card">
+        <div class="lbl">Avg cost / km</div>
+        <div class="val teal" id="cost-per-km">--</div>
+      </div>
+    </div>
+
+    <div class="section-label">mileage trend</div>
+    <div class="trend" id="trend"></div>
+
+    <button class="add-btn" id="open-panel">+ Log a fill-up</button>
+
+    <div class="panel hide" id="panel">
+      <div class="row2">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="field">
+          <label>Odometer (km)</label>
+          <input type="number" id="f-odo" inputmode="numeric" placeholder="45210">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Litres filled</label>
+          <input type="number" id="f-litres" inputmode="decimal" placeholder="32.5">
+        </div>
+        <div class="field">
+          <label>Amount paid (₹)</label>
+          <input type="number" id="f-amount" inputmode="decimal" placeholder="3400">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span>Full tank</span>
+        <label class="switch">
+          <input type="checkbox" id="f-full" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="panel-actions">
+        <button class="cancel-btn" id="cancel-panel">Cancel</button>
+        <button class="save-btn" id="save-fill">Save fill-up</button>
+      </div>
+    </div>
+
+    <div class="backup-row">
+      <button class="backup-btn" id="export-data">Export backup</button>
+      <button class="backup-btn" id="import-data-btn">Import backup</button>
+      <input class="file-input" type="file" id="import-data" accept=".json,application/json">
+    </div>
+    <div class="section-label">recent fill-ups</div>
+    <div id="fill-list"></div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "fuel-log-data";
+let data = { vehicleName: "My Car", fills: [] };
+
+const els = {
+  loading: document.getElementById('loading'),
+  ui: document.getElementById('ui'),
+  vname: document.getElementById('vname'),
+  odometer: document.getElementById('odometer'),
+  unitLine: document.getElementById('unit-line'),
+  monthSpend: document.getElementById('month-spend'),
+  costPerKm: document.getElementById('cost-per-km'),
+  trend: document.getElementById('trend'),
+  openPanel: document.getElementById('open-panel'),
+  panel: document.getElementById('panel'),
+  cancelPanel: document.getElementById('cancel-panel'),
+  saveFill: document.getElementById('save-fill'),
+  fDate: document.getElementById('f-date'),
+  fOdo: document.getElementById('f-odo'),
+  fLitres: document.getElementById('f-litres'),
+  fAmount: document.getElementById('f-amount'),
+  fFull: document.getElementById('f-full'),
+  fillList: document.getElementById('fill-list'),
+};
+
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtINR(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+async function load(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){ data = JSON.parse(saved); }
+  }catch(e){ console.error('load failed', e); }
+  if(!data.vehicleName) data.vehicleName = "My Car";
+  if(!data.fills) data.fills = [];
+}
+
+async function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch(e){ console.error('save failed', e); }
+}
+
+function getFullSorted(){
+  return data.fills.filter(f=>f.full).slice().sort((a,b)=>a.odo-b.odo);
+}
+function getAllSorted(){
+  return data.fills.slice().sort((a,b)=>a.odo-b.odo);
+}
+
+function getSegments(){
+  const full = getFullSorted();
+  const all = getAllSorted();
+  const segs = [];
+  for(let i=1;i<full.length;i++){
+    const prev = full[i-1], cur = full[i];
+    const litres = all.filter(f=>f.odo>prev.odo && f.odo<=cur.odo).reduce((s,f)=>s+f.litres,0);
+    const distance = cur.odo - prev.odo;
+    if(litres>0 && distance>0){
+      segs.push({ date: cur.date, distance, litres, mileage: distance/litres });
+    }
+  }
+  return segs;
+}
+
+function renderOdometer(){
+  const segs = getSegments();
+  els.odometer.innerHTML = '';
+  if(segs.length === 0){
+    els.odometer.innerHTML = '<div class="empty-gauge">-- . -</div>';
+    els.unitLine.textContent = 'log two full-tank fill-ups to wake the gauge';
+    return;
+  }
+  const totalDist = segs.reduce((s,x)=>s+x.distance,0);
+  const totalLitres = segs.reduce((s,x)=>s+x.litres,0);
+  const avg = (totalDist/totalLitres).toFixed(1);
+  [...avg].forEach(ch=>{
+    const d = document.createElement('div');
+    if(ch === '.'){ d.className = 'digit dot'; d.textContent='.'; }
+    else { d.className = 'digit'; d.textContent = ch; }
+    els.odometer.appendChild(d);
+  });
+  els.unitLine.textContent = 'km/l · lifetime average';
+}
+
+function renderStats(){
+  const now = new Date();
+  const ym = now.toISOString().slice(0,7);
+  const monthTotal = data.fills.filter(f=>f.date.slice(0,7)===ym).reduce((s,f)=>s+f.amount,0);
+  els.monthSpend.textContent = fmtINR(monthTotal);
+
+  const full = getFullSorted();
+  if(full.length >= 2){
+    const first = full[0], last = full[full.length-1];
+    const distance = last.odo - first.odo;
+    const spend = data.fills.filter(f=>f.odo>=first.odo && f.odo<=last.odo).reduce((s,f)=>s+f.amount,0);
+    els.costPerKm.textContent = distance>0 ? ('₹' + (spend/distance).toFixed(1)) : '--';
+  } else {
+    els.costPerKm.textContent = '--';
+  }
+}
+
+function renderTrend(){
+  const segs = getSegments().slice(-8);
+  els.trend.innerHTML = '';
+  if(segs.length === 0){
+    els.trend.innerHTML = '<div class="trend-empty">no trend yet — needs a couple of full-tank fills</div>';
+    return;
+  }
+  const max = Math.max(...segs.map(s=>s.mileage));
+  segs.forEach(s=>{
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = Math.max(6, (s.mileage/max)*100) + '%';
+    bar.title = `${s.date}: ${s.mileage.toFixed(1)} km/l`;
+    els.trend.appendChild(bar);
+  });
+}
+
+function renderList(){
+  const sorted = data.fills.slice().sort((a,b)=> b.date.localeCompare(a.date) || b.odo-a.odo);
+  els.fillList.innerHTML = '';
+  if(sorted.length === 0){
+    els.fillList.innerHTML = '<div class="empty-list">no fill-ups logged yet.</div>';
+    return;
+  }
+  sorted.forEach(f=>{
+    const row = document.createElement('div');
+    row.className = 'fill-row';
+    const perLitre = (f.amount / f.litres).toFixed(1);
+    row.innerHTML = `
+      <div class="fill-left">
+        <div class="fill-date">${f.date} · ${f.odo.toLocaleString('en-IN')} km</div>
+        <div class="fill-main"><b>${f.litres}L</b> @ ₹${perLitre}/L
+          <span class="fill-tag ${f.full ? 'full' : 'partial'}">${f.full ? 'full' : 'partial'}</span>
+        </div>
+      </div>
+      <div class="fill-right">
+        <div class="fill-amt">${fmtINR(f.amount)}</div>
+        <button class="del-btn" data-id="${f.id}">×</button>
+      </div>`;
+    els.fillList.appendChild(row);
+  });
+  els.fillList.querySelectorAll('.del-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.getAttribute('data-id');
+      data.fills = data.fills.filter(f=>String(f.id) !== id);
+      await save();
+      renderAll();
+    });
+  });
+}
+
+function renderAll(){
+  renderOdometer();
+  renderStats();
+  renderTrend();
+  renderList();
+}
+
+function openPanel(){
+  els.fDate.value = todayISO();
+  els.fOdo.value = '';
+  els.fLitres.value = '';
+  els.fAmount.value = '';
+  els.fFull.checked = true;
+  els.panel.classList.remove('hide');
+  els.openPanel.classList.add('hide');
+}
+function closePanel(){
+  els.panel.classList.add('hide');
+  els.openPanel.classList.remove('hide');
+}
+
+async function handleSave(){
+  const odo = parseFloat(els.fOdo.value);
+  const litres = parseFloat(els.fLitres.value);
+  const amount = parseFloat(els.fAmount.value);
+  const date = els.fDate.value || todayISO();
+  const full = els.fFull.checked;
+
+  if(!odo || !litres || !amount || odo<=0 || litres<=0 || amount<=0){
+    els.saveFill.textContent = 'fill in all fields';
+    setTimeout(()=>{ els.saveFill.textContent = 'Save fill-up'; }, 1400);
+    return;
+  }
+
+  data.fills.push({ id: Date.now(), date, odo, litres, amount, full });
+  await save();
+  closePanel();
+  renderAll();
+}
+
+els.vname.addEventListener('change', async ()=>{
+  data.vehicleName = els.vname.value || 'My Car';
+  await save();
+});
+els.openPanel.addEventListener('click', openPanel);
+els.cancelPanel.addEventListener('click', closePanel);
+els.saveFill.addEventListener('click', handleSave);
+
+(async function init(){
+  await load();
+  els.vname.value = data.vehicleName;
+  renderAll();
+  els.loading.classList.add('hide');
+  els.ui.classList.remove('hide');
+})();
+
+const exportBtn = document.getElementById('export-data');
+const importBtn = document.getElementById('import-data-btn');
+const importInput = document.getElementById('import-data');
+
+exportBtn.addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fuel-log-backup-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+importBtn.addEventListener('click', () => importInput.click());
+
+importInput.addEventListener('change', async () => {
+  const file = importInput.files && importInput.files[0];
+  if(!file) return;
+  try {
+    const imported = JSON.parse(await file.text());
+    if(!imported || !Array.isArray(imported.fills)) throw new Error('Invalid backup');
+    data = imported;
+    if(!data.vehicleName) data.vehicleName = 'My Car';
+    await save();
+    els.vname.value = data.vehicleName;
+    renderAll();
+    alert('Backup imported successfully.');
+  } catch(e) {
+    alert('Could not import this backup file.');
+  }
+  importInput.value = '';
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err =>
+      console.warn('Service worker registration failed:', err)
+    );
+  });
+}
+
+</script>
+</body>
+</html>
